@@ -1,8 +1,162 @@
-# ✨ Polished CLI Todo - Phase I ✨
+# Todo Evolution - Multi-User Web Application
 
-A beautiful, interactive command-line todo application built with Python and Rich terminal UI library.
+A full-stack todo application with JWT authentication, built for hackathon demonstration.
 
-## Features
+## Phase II - Multi-User Web Application
+
+**Features:**
+- User registration and JWT authentication
+- Personal task management (CRUD operations)
+- User data isolation (security-first design)
+- Responsive design (mobile 375px to desktop 1920px)
+- Real-time visual feedback with toast notifications
+
+**Tech Stack:**
+- **Frontend**: Next.js 15+, React 19, TypeScript, Tailwind CSS
+- **Backend**: FastAPI, SQLModel, Python 3.13+
+- **Database**: Neon Serverless PostgreSQL
+- **Auth**: JWT tokens (7-day expiry)
+- **Deployment**: Vercel (frontend), Railway (backend)
+
+## Quick Start
+
+### Prerequisites
+
+- Node.js 18+ (for frontend)
+- Python 3.13+ (for backend)
+- Neon account (free tier) for PostgreSQL
+- Vercel account (free tier) for frontend deployment
+- Railway account (free tier) for backend deployment
+
+### Backend Setup
+
+```bash
+cd backend
+
+# Create virtual environment
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Configure environment
+cp .env.example .env
+# Edit .env with your DATABASE_URL and BETTER_AUTH_SECRET
+
+# Start development server
+uvicorn main:app --reload --port 8000
+```
+
+API docs available at: http://localhost:8000/docs
+
+### Frontend Setup
+
+```bash
+cd frontend
+
+# Install dependencies
+npm install
+
+# Configure environment
+cp .env.example .env.local
+# Edit .env.local with your NEXT_PUBLIC_API_URL
+
+# Start development server
+npm run dev
+```
+
+Frontend available at: http://localhost:3000
+
+## Environment Variables
+
+### Backend (.env)
+
+```env
+DATABASE_URL=postgresql://user:pass@host.neon.tech/db?sslmode=require
+BETTER_AUTH_SECRET=your-secret-key-minimum-32-characters
+JWT_ALGORITHM=HS256
+JWT_EXPIRATION_DAYS=7
+FRONTEND_URL=http://localhost:3000
+```
+
+### Frontend (.env.local)
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000
+BETTER_AUTH_SECRET=your-secret-key-minimum-32-characters
+```
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /api/auth/register | Register new user |
+| POST | /api/auth/login | Login and get JWT |
+| GET | /api/{user_id}/tasks | List user's tasks |
+| POST | /api/{user_id}/tasks | Create new task |
+| GET | /api/{user_id}/tasks/{id} | Get single task |
+| PUT | /api/{user_id}/tasks/{id} | Update task |
+| DELETE | /api/{user_id}/tasks/{id} | Delete task |
+| PATCH | /api/{user_id}/tasks/{id}/complete | Toggle completion |
+
+See [OpenAPI spec](specs/1-multiuser-jwt-webapp/contracts/openapi.yaml) for full documentation.
+
+## Deployment
+
+### Deploy Backend to Railway
+
+1. Create new project from GitHub
+2. Select `backend` directory
+3. Add environment variables:
+   - `DATABASE_URL` (from Neon)
+   - `BETTER_AUTH_SECRET`
+   - `JWT_ALGORITHM=HS256`
+   - `FRONTEND_URL` (Vercel URL after frontend deploy)
+4. Deploy and copy URL
+
+### Deploy Frontend to Vercel
+
+1. Import GitHub repository
+2. Set root directory to `frontend`
+3. Add environment variables:
+   - `NEXT_PUBLIC_API_URL` (Railway URL)
+   - `BETTER_AUTH_SECRET`
+4. Deploy and copy URL
+5. Update Railway `FRONTEND_URL` with Vercel URL
+
+## Project Structure
+
+```
+hackathon-todo-evolution/
+├── backend/                 # FastAPI backend
+│   ├── main.py             # App entry point
+│   ├── models.py           # SQLModel database models
+│   ├── routes/             # API route handlers
+│   ├── auth.py             # JWT utilities
+│   └── requirements.txt    # Python dependencies
+├── frontend/               # Next.js frontend
+│   ├── app/               # App Router pages
+│   ├── components/        # React components
+│   ├── hooks/             # Custom React hooks
+│   ├── lib/               # Utilities and API client
+│   └── package.json       # Node dependencies
+├── specs/                  # Feature specifications
+│   └── 1-multiuser-jwt-webapp/
+│       ├── spec.md        # Requirements
+│       ├── plan.md        # Architecture
+│       ├── tasks.md       # Implementation tasks
+│       └── contracts/     # API contracts
+└── README.md              # This file
+```
+
+---
+
+## Phase I - CLI Edition (Legacy)
+
+The original command-line todo application is still available in the `src/` directory.
+
+### Phase I Features
 
 - **5 CRUD Operations**: Add, View, Update, Mark Complete, Delete tasks
 - **Rich Terminal UI**: Beautiful tables, colors, emojis, and panels
