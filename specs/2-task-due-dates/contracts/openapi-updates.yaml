@@ -1,0 +1,285 @@
+# OpenAPI 3.0 Contract Updates for Task Due Dates Feature
+# These updates extend the existing API.md specification
+
+openapi: 3.0.3
+info:
+  title: Todo Web Application API - Due Dates Extension
+  version: 1.1.0
+  description: |
+    API contract updates for Task Due Dates feature.
+    Extends existing endpoints with due_at field support.
+
+# =============================================================================
+# Schema Updates
+# =============================================================================
+
+components:
+  schemas:
+    # Updated Task Schema (adds due_at field)
+    Task:
+      type: object
+      required:
+        - id
+        - user_id
+        - title
+        - completed
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: integer
+          description: Unique task identifier
+          example: 1
+        user_id:
+          type: string
+          description: Owner's user ID
+          example: "usr_abc123"
+        title:
+          type: string
+          maxLength: 200
+          description: Task title
+          example: "Buy groceries"
+        description:
+          type: string
+          maxLength: 1000
+          nullable: true
+          description: Optional task description
+          example: "Milk, eggs, bread"
+        completed:
+          type: boolean
+          description: Completion status
+          example: false
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            Due date/time in ISO 8601 format (UTC).
+            Null indicates no due date set.
+          example: "2026-01-20T17:00:00Z"
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp (UTC)
+          example: "2026-01-15T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp (UTC)
+          example: "2026-01-15T10:30:00Z"
+
+    # Updated TaskCreateRequest (adds optional due_at)
+    TaskCreateRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Task title (required)
+          example: "Complete project report"
+        description:
+          type: string
+          maxLength: 1000
+          description: Optional task description
+          example: "Include Q4 metrics"
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            Optional due date/time in ISO 8601 format.
+            Will be stored as UTC regardless of input timezone.
+          example: "2026-01-20T17:00:00Z"
+
+    # Updated TaskUpdateRequest (adds optional due_at)
+    TaskUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Updated title
+          example: "Updated task title"
+        description:
+          type: string
+          maxLength: 1000
+          nullable: true
+          description: Updated description (null to clear)
+          example: "Updated description"
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            Updated due date/time.
+            - Provide ISO 8601 string to set new date
+            - Provide null to clear existing due date
+            - Omit field to keep existing value
+          example: "2026-01-25T09:00:00Z"
+
+# =============================================================================
+# Endpoint Updates
+# =============================================================================
+
+paths:
+  /api/{user_id}/tasks:
+    get:
+      summary: List user's tasks (updated sort order)
+      description: |
+        Get all tasks for authenticated user.
+
+        **Updated Sort Order (v1.1.0):**
+        1. Overdue tasks first (due_at < now, earliest first)
+        2. Upcoming tasks by due date (ascending)
+        3. Tasks without due date (sorted by created_at descending)
+
+        This ensures urgent tasks always appear at the top.
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, pending, completed]
+            default: all
+      responses:
+        '200':
+          description: List of tasks (sorted by urgency)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+              example:
+                - id: 3
+                  user_id: "usr_abc123"
+                  title: "Overdue task"
+                  description: null
+                  completed: false
+                  due_at: "2026-01-10T12:00:00Z"
+                  created_at: "2026-01-05T10:00:00Z"
+                  updated_at: "2026-01-05T10:00:00Z"
+                - id: 2
+                  user_id: "usr_abc123"
+                  title: "Due today"
+                  description: "Urgent"
+                  completed: false
+                  due_at: "2026-01-15T17:00:00Z"
+                  created_at: "2026-01-14T09:00:00Z"
+                  updated_at: "2026-01-14T09:00:00Z"
+                - id: 1
+                  user_id: "usr_abc123"
+                  title: "No due date"
+                  description: null
+                  completed: false
+                  due_at: null
+                  created_at: "2026-01-12T08:00:00Z"
+                  updated_at: "2026-01-12T08:00:00Z"
+
+    post:
+      summary: Create task (with optional due date)
+      description: |
+        Create a new task for authenticated user.
+
+        **v1.1.0 Update:** Now accepts optional `due_at` field.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreateRequest'
+            examples:
+              with_due_date:
+                summary: Task with due date
+                value:
+                  title: "Submit report"
+                  description: "Q4 financial report"
+                  due_at: "2026-01-20T17:00:00Z"
+              without_due_date:
+                summary: Task without due date
+                value:
+                  title: "General task"
+                  description: "No deadline"
+      responses:
+        '201':
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+
+  /api/{user_id}/tasks/{task_id}:
+    put:
+      summary: Update task (including due date)
+      description: |
+        Update task title, description, and/or due date.
+
+        **v1.1.0 Update:**
+        - Set `due_at` to ISO 8601 string to update due date
+        - Set `due_at` to null to remove due date
+        - Omit `due_at` to keep existing value
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdateRequest'
+            examples:
+              set_due_date:
+                summary: Set due date
+                value:
+                  due_at: "2026-01-25T09:00:00Z"
+              clear_due_date:
+                summary: Clear due date
+                value:
+                  due_at: null
+              update_title_only:
+                summary: Update title (keep due date)
+                value:
+                  title: "New title"
+      responses:
+        '200':
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+
+# =============================================================================
+# Example Flows
+# =============================================================================
+
+# Flow 1: Create task with due date
+# POST /api/usr_abc123/tasks
+# {
+#   "title": "Submit quarterly report",
+#   "due_at": "2026-01-20T17:00:00Z"
+# }
+# Response: 201 Created with full Task object
+
+# Flow 2: Update task to add due date
+# PUT /api/usr_abc123/tasks/5
+# {
+#   "due_at": "2026-01-22T09:00:00Z"
+# }
+# Response: 200 OK with updated Task object
+
+# Flow 3: Clear due date from task
+# PUT /api/usr_abc123/tasks/5
+# {
+#   "due_at": null
+# }
+# Response: 200 OK with due_at: null
+
+# Flow 4: List tasks (sorted by urgency)
+# GET /api/usr_abc123/tasks
+# Response: 200 OK with tasks sorted: overdue → upcoming → no date
